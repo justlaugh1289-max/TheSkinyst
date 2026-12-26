@@ -1,0 +1,68 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Glowvera Admin</title><link rel="stylesheet" href="style.css"></head><body>
+<header><a class="logo" href="admin.html">GLOWVERA ADMIN</a><nav id="anav"></nav></header>
+<div class="wrap" id="box"></div>
+<script src="store.js"></script>
+<script>
+let tab="orders",filter="All";
+const isAdmin=()=>DB.get("gv_admin",false);
+function draw(){
+ $("anav").innerHTML=isAdmin()?`<a href="#" onclick="tab='orders';draw();return false" class="${tab==="orders"?"on":""}">Orders</a>
+  <a href="#" onclick="tab='products';draw();return false" class="${tab==="products"?"on":""}">Products</a>
+  <a href="#" onclick="logout();return false">Log out</a>`:"";
+ if(!isAdmin()){$("box").innerHTML=`<div class="panel stack" style="max-width:360px;margin:auto"><h3>Admin login</h3>
+  <input id="e" placeholder="Admin email"><input id="p" type="password" placeholder="Password">
+  <button class="btn" onclick="login()">Login</button></div>`;return}
+ tab==="orders"?drawOrders():drawProducts();
+}
+function login(){if($("e").value.trim()===ADMIN.email&&$("p").value===ADMIN.pass){DB.set("gv_admin",true);draw()}else toast("Wrong login")}
+function logout(){localStorage.removeItem("gv_admin");draw()}
+
+/* ---------- ORDERS ---------- */
+function drawOrders(){
+ const all=getOrders(),sts=["All","Pending","Accepted","Shipped","Delivered","Rejected"];
+ const list=all.filter(o=>filter==="All"||o.status===filter);
+ const rev=all.filter(o=>o.status!=="Rejected").reduce((s,o)=>s+o.total,0);
+ $("box").innerHTML=`<h2>Orders</h2><p class="mut">${all.length} orders · ${all.filter(o=>o.status==="Pending").length} pending · Sales ${money(rev)}</p>
+ <div class="chips">${sts.map(s=>`<button class="chip ${s===filter?"on":""}" onclick="filter='${s}';draw()">${s}</button>`).join("")}</div>
+ ${list.map(o=>`<div class="panel"><b>${o.id}</b> <span class="st ${o.status}">${o.status}</span> <span class="mut">${o.date}</span>
+  <p style="margin:.4rem 0"><b>${esc(o.name)}</b> · ${esc(o.email)} · ${esc(o.phone)}<br><span class="mut">${esc(o.address)}</span></p>
+  <div class="scroll"><table class="tbl">${o.items.map(i=>`<tr><td>${esc(i.name)}</td><td>${i.qty} × ${money(i.price)}</td><td>${money(i.qty*i.price)}</td></tr>`).join("")}</table></div>
+  <p><b class="price">Total ${money(o.total)}</b></p>
+  ${o.status==="Pending"?`<button class="btn sm" onclick="setStatus('${o.id}','Accepted')">Accept</button> <button class="btn alt sm" onclick="setStatus('${o.id}','Rejected')">Reject</button>`:""}
+  ${o.status==="Accepted"?`<button class="btn sm" onclick="setStatus('${o.id}','Shipped')">Mark shipped</button>`:""}
+  ${o.status==="Shipped"?`<button class="btn sm" onclick="setStatus('${o.id}','Delivered')">Mark delivered</button>`:""}</div>`).join("")||'<p class="mut">No orders here.</p>'}`;
+}
+function setStatus(id,s){const o=getOrders();o.find(x=>x.id===id).status=s;saveOrders(o);draw();toast("Order "+s.toLowerCase())}
+
+/* ---------- PRODUCTS ---------- */
+function drawProducts(){
+ const P=getProducts();
+ $("box").innerHTML=`<h2>Products</h2><div class="panel"><h3>Add new product</h3><div class="form">
+  <div><label class="mut">Name</label><input id="an"></div><div><label class="mut">Price (₹)</label><input id="ap" type="number" min="0"></div>
+  <div><label class="mut">Category</label><input id="ac" list="cl"></div><div><label class="mut">Emoji</label><input id="ae" value="🧴"></div>
+  <div><label class="mut">Photo</label><input id="af" type="file" accept="image/*"></div>
+  <label><input type="checkbox" id="ab" style="width:auto"> Bestseller</label><button class="btn" onclick="add()">Add product</button></div></div>
+ <datalist id="cl">${getCats().map(c=>`<option value="${esc(c)}">`).join("")}</datalist>
+ <div class="panel scroll"><table class="tbl"><tr><th>Photo</th><th>Name</th><th>Price</th><th>Category</th><th>Best</th><th>Change photo</th><th></th></tr>
+ ${P.map(p=>`<tr><td style="font-size:1.8rem">${p.img?`<img src="${p.img}" width="48" height="48" style="object-fit:cover;border-radius:8px">`:p.emoji}</td>
+  <td><input id="n${p.id}" value="${esc(p.name)}"></td><td><input id="p${p.id}" type="number" value="${p.price}" style="width:90px"></td>
+  <td><input id="c${p.id}" list="cl" value="${esc(p.cat)}"></td><td><input type="checkbox" id="b${p.id}" style="width:auto" ${p.best?"checked":""}></td>
+  <td><input type="file" accept="image/*" onchange="photo(${p.id},this)"></td>
+  <td><button class="btn sm" onclick="upd(${p.id})">Save</button> <button class="btn alt sm" onclick="del(${p.id})">Delete</button></td></tr>`).join("")}</table></div>`;
+}
+function upd(id){const P=getProducts(),p=P.find(x=>x.id===id),pr=parseFloat($("p"+id).value);
+ if(isNaN(pr)||pr<0){toast("Enter a valid price");return}
+ Object.assign(p,{name:$("n"+id).value.trim()||p.name,price:pr,cat:$("c"+id).value.trim()||p.cat,best:$("b"+id).checked});
+ saveProducts(P);drawProducts();toast("Saved – live on the website")}
+function photo(id,el){if(!el.files[0])return;compress(el.files[0],d=>{const P=getProducts();P.find(x=>x.id===id).img=d;saveProducts(P);drawProducts();toast("Photo updated")})}
+function del(id){if(confirm("Delete this product?")){saveProducts(getProducts().filter(p=>p.id!==id));drawProducts()}}
+function add(){
+ const n=$("an").value.trim(),pr=parseFloat($("ap").value),f=$("af").files[0];
+ if(!n||isNaN(pr)){toast("Enter a name and price");return}
+ const fin=img=>{const P=getProducts();P.push({id:Date.now(),name:n,price:pr,cat:$("ac").value.trim()||"Other",emoji:$("ae").value||"🧴",img:img||"",best:$("ab").checked});
+  saveProducts(P);drawProducts();toast("Product added")};
+ f?compress(f,fin):fin("");
+}
+draw();
+</script></body></html>

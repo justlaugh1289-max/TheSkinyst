@@ -1,0 +1,48 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Glowvera Skincare</title><link rel="stylesheet" href="style.css"></head><body>
+<header id="hdr"></header>
+
+<!-- COVER PAGE: edit the text/button here -->
+<div class="hero"><h1>Skin that glows,<br>naturally.</h1>
+ <p>Gentle, science-backed skincare made with botanical ingredients for every skin type.</p>
+ <a class="btn" href="products.html">Shop all products</a></div>
+
+<!-- ABOUT US -->
+<section>
+    <div class="about">
+        <div class="img">
+            <img src="1797092019025.png">
+        </div>
+
+        <div>
+            <h2>About us</h2>
+            <p>
+                Glowvera began with one belief: good skin starts with simple,
+                honest ingredients. Every formula is dermatologist-tested,
+                cruelty-free and made in small batches.
+            </p>
+            <p class="mut">
+                Vegan · Fragrance-free options · Recyclable packaging
+            </p>
+        </div>
+    </div>
+</section>
+
+<!-- BESTSELLERS (products ticked "Bestseller" in admin) -->
+<section><h2>Bestsellers</h2><p class="mut">Our community’s everyday favourites.</p>
+ <div class="grid" id="best"></div>
+ <p style="text-align:center;margin-top:2rem"><a class="btn alt" href="products.html">View all products →</a></p></section>
+
+<footer>© 2026 Glowvera Skincare</footer>
+
+<!-- Welcome popup -->
+<div class="overlay" id="promo"><div class="modal"><button class="x" onclick="this.closest('.overlay').classList.remove('on')">×</button>
+ <div style="font-size:3rem">🎁</div><h3>Welcome to Glowvera</h3>
+ <p class="mut">Register today and enjoy 15% off your first order with code GLOW15.</p>
+ <a class="btn" href="account.html">Register now</a></div></div>
+<script src="store.js"></script>
+<script>
+renderHeader();
+$("best").innerHTML=getProducts().filter(p=>p.best).map(productCard).join("")||'<p class="mut">No bestsellers yet.</p>';
+try{if(!getUser()&&!sessionStorage.getItem("promo")){setTimeout(()=>{$("promo").classList.add("on");sessionStorage.setItem("promo","1")},2500)}}catch(e){}
+</script></body></html>

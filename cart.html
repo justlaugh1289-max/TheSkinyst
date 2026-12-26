@@ -1,0 +1,40 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cart – Glowvera</title><link rel="stylesheet" href="style.css"></head><body>
+<header id="hdr"></header>
+<div class="wrap"><h2>My cart</h2><div id="box"></div></div>
+<div class="overlay" id="done"><div class="modal"><div style="font-size:3rem">🎉</div><h3>Order placed!</h3>
+ <p class="mut">We’ll review it shortly. Track the status on your account page.</p>
+ <a class="btn" href="account.html">View my orders</a></div></div>
+<script src="store.js"></script>
+<script>
+renderHeader();
+function lines(){const c=getCart(),P=getProducts();
+ return Object.keys(c).map(id=>{const p=P.find(x=>x.id==id);return p&&{id:p.id,name:p.name,price:p.price,qty:c[id]}}).filter(Boolean)}
+function change(id,d){const c=getCart();c[id]=(c[id]||0)+d;if(c[id]<=0)delete c[id];saveCart(c);draw()}
+function draw(){
+ const u=getUser();
+ if(!u){$("box").innerHTML='<div class="panel">Please <a href="account.html">log in or register</a> to use your cart.</div>';return}
+ const L=lines(),total=L.reduce((s,l)=>s+l.price*l.qty,0),qty=L.reduce((s,l)=>s+l.qty,0);
+ if(!L.length){$("box").innerHTML='<div class="panel">Your cart is empty. <a href="products.html">Browse products</a></div>';return}
+ $("box").innerHTML=`<div class="panel scroll"><table class="tbl"><tr><th>Product</th><th>Price</th><th>Quantity</th><th>Subtotal</th></tr>
+ ${L.map(l=>`<tr><td>${esc(l.name)}</td><td>${money(l.price)}</td><td class="qty"><button onclick="change(${l.id},-1)">−</button><span>${l.qty}</span><button onclick="change(${l.id},1)">+</button></td><td>${money(l.price*l.qty)}</td></tr>`).join("")}</table>
+ <div class="total">Total quantity: <b>${qty}</b> | Total: <b class="price">${money(total)}</b></div></div>
+ <div class="panel"><h3>Delivery details</h3><div class="form">
+  <div><label class="mut">Phone</label><input id="phone" value="${esc(u.phone||"")}"></div>
+  <div><label class="mut">City</label><input id="city" value="${esc(u.city||"")}"></div>
+  <div><label class="mut">Pincode</label><input id="pin" value="${esc(u.pin||"")}"></div></div>
+  <p><label class="mut">Address</label><textarea id="addr" rows="2">${esc(u.addr||"")}</textarea></p>
+  <button class="btn" onclick="place()">Place order</button></div>`;
+}
+function place(){
+ const u=getUser(),L=lines();if(!L.length)return;
+ const phone=$("phone").value.trim(),addr=$("addr").value.trim(),city=$("city").value.trim(),pin=$("pin").value.trim();
+ if(!phone||!addr){toast("Please fill phone and address");return}
+ const users=getUsers(),me=users.find(x=>x.email===u.email);Object.assign(me,{phone,addr,city,pin});saveUsers(users);
+ const o=getOrders();
+ o.unshift({id:"GV"+Date.now().toString().slice(-6),email:u.email,name:u.name,phone,address:addr+", "+city+" "+pin,items:L,
+  total:L.reduce((s,l)=>s+l.price*l.qty,0),status:"Pending",date:new Date().toLocaleString()});
+ saveOrders(o);saveCart({});draw();$("done").classList.add("on");
+}
+draw();
+</script></body></html>

@@ -1,0 +1,18 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Products – Glowvera</title><link rel="stylesheet" href="style.css"></head><body>
+<header id="hdr"></header>
+<div class="wrap"><h2>Our products</h2>
+ <input id="q" placeholder="Search products…" oninput="draw()">
+ <div class="chips" id="chips"></div>
+ <div class="grid" id="grid"></div></div>
+<script src="store.js"></script>
+<script>
+renderHeader();let cat="All";
+function draw(){
+ $("chips").innerHTML=["All",...getCats()].map(c=>`<button class="chip ${c===cat?"on":""}" onclick="cat='${c}';draw()">${esc(c)}</button>`).join("");
+ const q=$("q").value.toLowerCase();
+ const list=getProducts().filter(p=>(cat==="All"||p.cat===cat)&&p.name.toLowerCase().includes(q));
+ $("grid").innerHTML=list.map(productCard).join("")||'<p class="mut">Nothing found.</p>';
+}
+draw();
+</script></body></html>

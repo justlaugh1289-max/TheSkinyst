@@ -1,0 +1,42 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>My account – Glowvera</title><link rel="stylesheet" href="style.css"></head><body>
+<header id="hdr"></header>
+<div class="wrap" style="max-width:700px"><div id="box"></div></div>
+<script src="store.js"></script>
+<script>
+let mode="login";
+function draw(){
+ renderHeader();const u=getUser();
+ if(!u){
+  $("box").innerHTML=`<div class="panel stack"><div class="tabs"><button class="btn sm ${mode==="login"?"":"alt"}" onclick="mode='login';draw()">Login</button>
+  <button class="btn sm ${mode==="reg"?"":"alt"}" onclick="mode='reg';draw()">Register</button></div>
+  ${mode==="reg"?'<input id="n" placeholder="Full name">':""}<input id="e" type="email" placeholder="Email"><input id="p" type="password" placeholder="Password">
+  <div class="mut" id="err" style="color:#d9534f"></div><button class="btn" onclick="auth()">${mode==="reg"?"Create account":"Login"}</button></div>`;return}
+ const mine=getOrders().filter(o=>o.email===u.email);
+ $("box").innerHTML=`<h2>Hello, ${esc(u.name)} 👋</h2>
+ <div class="panel"><h3>Personal details</h3><div class="stack">
+  <input id="n" value="${esc(u.name)}" placeholder="Name"><input value="${esc(u.email)}" disabled>
+  <input id="ph" value="${esc(u.phone||"")}" placeholder="Phone"><input id="ci" value="${esc(u.city||"")}" placeholder="City">
+  <input id="pi" value="${esc(u.pin||"")}" placeholder="Pincode"><textarea id="ad" rows="2" placeholder="Address">${esc(u.addr||"")}</textarea>
+  <button class="btn" onclick="saveDetails()">Save details</button></div></div>
+ <div class="panel"><h3>My orders</h3>${mine.map(o=>`<div style="border-bottom:1px solid var(--bd);padding:.6rem 0">
+  <b>${o.id}</b> <span class="st ${o.status}">${o.status}</span> <span class="mut">${o.date}</span>
+  <div class="mut">${o.items.map(i=>esc(i.name)+" × "+i.qty).join(", ")}</div><b class="price">${money(o.total)}</b></div>`).join("")||'<p class="mut">No orders yet.</p>'}</div>
+ <button class="btn alt" onclick="logout()">Log out</button>`;
+}
+function auth(){
+ const e=$("e").value.trim().toLowerCase(),p=$("p").value,users=getUsers();
+ if(!e||!p){$("err").textContent="Fill in email and password.";return}
+ if(mode==="reg"){const n=$("n").value.trim();
+  if(!n){$("err").textContent="Enter your name.";return}
+  if(users.some(u=>u.email===e)){$("err").textContent="Email already registered.";return}
+  users.push({name:n,email:e,pass:p});saveUsers(users)}
+ if(!getUsers().some(u=>u.email===e&&u.pass===p)){$("err").textContent="Wrong email or password.";return}
+ DB.set("gv_session",e);draw();toast("Welcome!");
+}
+function saveDetails(){const users=getUsers(),me=users.find(x=>x.email===getUser().email);
+ Object.assign(me,{name:$("n").value.trim()||me.name,phone:$("ph").value,city:$("ci").value,pin:$("pi").value,addr:$("ad").value});
+ saveUsers(users);draw();toast("Details saved")}
+function logout(){localStorage.removeItem("gv_session");draw()}
+draw();
+</script></body></html>
